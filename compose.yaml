@@ -1,0 +1,29 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: greatest
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: greateststore
+    volumes:
+      - dados:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U greatest -d greateststore"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./api
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./api:/code
+    environment:
+      DATABASE_URL: postgresql+psycopg://greatest:${DB_PASSWORD}@db:5432/greateststore
+      WATCHFILES_FORCE_POLLING: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  dados:
